@@ -685,6 +685,9 @@
   // レーダーチャート・ジャンル別カバレッジ・積読/読みたい本の絞り込みチップなど、
   // このSKILLS配列を参照する画面はすべて配列をそのまま反復する作りのため、
   // 項目数が増えても個別の対応コードは不要（buildRadar等はSKILLS.lengthを使う）。
+  // 261210：「読んだ本」タブのジャンル別推移チップで「すべて」を明示的に選んだことを表す特別なキー。
+  // 空文字（""）は「まだ何も選んでいない＝デフォルト」の意味として別に使うため、区別するための専用キー。
+  var GENRE_ALL_KEY = "__all__";
   var SKILLS=[
     {key:'business', label:'ビジネス・経営', short:'経営',     icon:'💼', color:'#b5713f'},
     {key:'consult',  label:'コンサル',      short:'コンサル', icon:'🧩', color:'#a35d2e'},
@@ -1370,12 +1373,15 @@
     if(!sortedGenres.length) return head+'<div class="hstat-empty">まだ記録がありません</div></div>';
     // 261123：ユーザーから「ジャンルタブを用意してグラフとリストも合わせて」「絞られるようにして」と依頼。
     // 専用タブは追加せず「読んだ本」タブ内のまま、チップに「すべて」を追加して選択を明示化。
-    // 「すべて」選択中（＝未選択）は一覧を絞り込まず、グラフは全ジャンル合計（上の月別読了冊数と同じ値）を表示する。
+    // 「すべて」選択中は一覧を絞り込まず、グラフは全ジャンル合計を表示する（明示的に選んだときだけ＝GENRE_ALL_KEY）。
+    // 261210：「すべて」を初期表示にすると、上の「月別 読了冊数」グラフと内容が完全に重複して見える、との指摘を受け、
+    // 未選択（selectedGenreが空）のときは「すべて」ではなく一番多いジャンルをデフォルト表示にするよう変更。
+    // 「すべて」はチップを明示的にタップしたとき（GENRE_ALL_KEY）だけ表示する。
     var totalAll=0; buckets.forEach(function(bk){ totalAll+=bk.total; });
-    var isAll = !selectedGenre || overallCounts[selectedGenre]==null;
-    var g = isAll ? '' : selectedGenre;
+    var isAll = selectedGenre===GENRE_ALL_KEY;
+    var g = isAll ? '' : (selectedGenre && overallCounts[selectedGenre]!=null ? selectedGenre : sortedGenres[0]);
     var chips='<div class="hstat-genre-chips">';
-    chips+='<button type="button" class="cov-chip'+(isAll?' on':'')+'" data-genre="">すべて <span style="opacity:.75">'+totalAll+'</span></button>';
+    chips+='<button type="button" class="cov-chip'+(isAll?' on':'')+'" data-genre="'+GENRE_ALL_KEY+'">すべて <span style="opacity:.75">'+totalAll+'</span></button>';
     sortedGenres.forEach(function(k){
       var sk=skillOf(k);
       chips+='<button type="button" class="cov-chip'+(k===g?' on':'')+'" data-genre="'+k+'">'+esc(sk.short||sk.label)+' <span style="opacity:.75">'+overallCounts[k]+'</span></button>';
@@ -2331,7 +2337,7 @@
         var dmf=state.doneMonthFilter;
         var dmfLabel = dmf ? dmf.split("-")[0]+"年"+parseInt(dmf.split("-")[1],10)+"月" : "";
         var gtk=state.genreTrendKey;
-        var gtkLabel = gtk ? skillOf(gtk).short||skillOf(gtk).label : "";
+        var gtkLabel = (gtk && gtk!==GENRE_ALL_KEY) ? skillOf(gtk).short||skillOf(gtk).label : "";
         var filterParts=[]; if(dmfLabel) filterParts.push(esc(dmfLabel)); if(gtkLabel) filterParts.push(esc(gtkLabel));
         mb.innerHTML='<div class="cov-wrap mo-top"><div class="cov-head"><span class="cov-title">'+ic("calendar")+'月別 読了冊数</span><span class="cov-rate">直近12か月</span></div>'
           +buildMonthlyChart(computeMonthly(state.books,12), dmf)+'</div>'
@@ -2364,7 +2370,7 @@
     if(state.tab==="done" && state.doneMonthFilter){
       items = items.filter(function(b){ return doneMonthKey(b)===state.doneMonthFilter; });
     }
-    if(state.tab==="done" && state.genreTrendKey){
+    if(state.tab==="done" && state.genreTrendKey && state.genreTrendKey!==GENRE_ALL_KEY){
       items = items.filter(function(b){ return classifyBook(b)===state.genreTrendKey; });
     }
 
