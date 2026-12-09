@@ -2317,6 +2317,10 @@
     STATUSES.forEach(function(s){ document.getElementById("cnt-"+s.key).textContent = counts[s.key]; });
     document.getElementById("totalCount").textContent = "全"+state.books.length+"冊";
     renderHeroStat(counts.done);
+    // 261210：上部のヒーロー統計（今月読んだ本／読書ペース・ジャンルバランス・サマリーの3カード）は
+    // 「読んだ本」タブのときだけ表示し、他のタブ（読みたい本・積読本・読んでる本）では非表示にする。
+    var hsEl=document.getElementById("heroStat"); if(hsEl) hsEl.style.display = state.tab==="done" ? "" : "none";
+    var hscEl=document.getElementById("heroStatCards"); if(hscEl) hscEl.style.display = state.tab==="done" ? "" : "none";
     Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
       t.setAttribute("aria-selected", t.dataset.status===state.tab ? "true":"false");
     });
